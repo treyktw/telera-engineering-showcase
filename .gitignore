@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.turbo/
+.DS_Store
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+target/
+*.log
+*.pdf
+!pdf-extractor-benchmark/fixtures/.gitkeep
