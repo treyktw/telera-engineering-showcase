@@ -315,11 +315,10 @@ describe("computeHos", () => {
     const result = run(events, 8);
 
     expect(result.snapshot.breakRequiredInMs).toBe(0);
-    // At exactly 8h, breakRequiredInMs = 0 means the break is needed NOW but we
-    // are at the boundary. The violation fires when breakRequiredInMs <= 0.
-    // This is correct FMCSA: you must take a break before driving more.
+    // At exactly 8h, the break is needed before any more driving. The limit has
+    // not been exceeded at the boundary itself.
     const v = result.violations.find((v) => v.rule === "break_30min");
-    expect(v).toBeDefined();
+    expect(v).toBeUndefined();
   });
 
   // 15. 70/8 cycle rule
@@ -437,7 +436,9 @@ describe("computeHos", () => {
     const result = run(events, 12);
 
     expect(result.snapshot.drivingAccumulatedMs).toBe(0);
-    expect(result.snapshot.drivingRemainingMs).toBe(DRIVING_LIMIT_MS);
+    // The standalone 11-hour clock is full, but displayed drive time is
+    // cross-clamped to the two hours left in the active 14-hour window.
+    expect(result.snapshot.drivingRemainingMs).toBe(h(2));
     // No driving violation
     const v = result.violations.find((v) => v.rule === "driving_11h");
     expect(v).toBeUndefined();

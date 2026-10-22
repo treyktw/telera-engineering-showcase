@@ -43,6 +43,7 @@ export const routeNoticeSchema = z.object({
   kind: z.enum([
     "access_restriction",
     "clearance",
+    "crowdsourced_hazard",
     "hazmat",
     "time_restriction",
     "toll",

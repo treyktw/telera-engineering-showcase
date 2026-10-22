@@ -1,4 +1,8 @@
 import type { DutyStatus, RecapDay } from "./types";
+import {
+  dateInTimeZone,
+  nextDateInTimeZone,
+} from "./time-zone";
 
 export type Segment = { status: DutyStatus; start: number; end: number };
 
@@ -10,25 +14,35 @@ export function deriveRecap(
   segments: Segment[],
   _asOf: number,
   existingRecap: RecapDay[] = [],
+  timeZone = "UTC",
 ): RecapDay[] {
   const dayMap = new Map<string, RecapDay>();
 
-  // Seed from existing recap
-  for (const day of existingRecap) {
-    dayMap.set(day.date, { ...day });
-  }
-
-  // Distribute segments across calendar days (UTC)
+  // Which days the events themselves cover. For those days the events are the
+  // better source, so the stored recap row is not seeded — seeding it and then
+  // adding the segments on top counted every such day twice.
+  const daysFromSegments = new Set<string>();
   for (const seg of segments) {
     let cursor = seg.start;
     while (cursor < seg.end) {
-      const dayStr = new Date(cursor).toISOString().slice(0, 10);
-      const dayStartMs = Date.UTC(
-        Number.parseInt(dayStr.slice(0, 4)),
-        Number.parseInt(dayStr.slice(5, 7)) - 1,
-        Number.parseInt(dayStr.slice(8, 10)),
-      );
-      const dayEnd = dayStartMs + 86_400_000;
+      const dayStr = dateInTimeZone(cursor, timeZone);
+      daysFromSegments.add(dayStr);
+      cursor = Math.min(seg.end, nextDateInTimeZone(dayStr, timeZone));
+    }
+  }
+
+  // Seed from existing recap, for days the events do not cover.
+  for (const day of existingRecap) {
+    if (daysFromSegments.has(day.date)) continue;
+    dayMap.set(day.date, { ...day });
+  }
+
+  // Distribute segments across home-terminal calendar days.
+  for (const seg of segments) {
+    let cursor = seg.start;
+    while (cursor < seg.end) {
+      const dayStr = dateInTimeZone(cursor, timeZone);
+      const dayEnd = nextDateInTimeZone(dayStr, timeZone);
       const segEnd = Math.min(seg.end, dayEnd);
       const durationSec = (segEnd - cursor) / 1000;
 

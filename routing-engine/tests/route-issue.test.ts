@@ -57,6 +57,8 @@ function buildComputeRouteRequest(): ComputeRouteRequest {
       alternativeCount: 1,
       avoidFerries: false,
       avoidHighways: false,
+      avoidRestrictedBridges: true,
+      avoidRestrictedRoads: true,
       avoidTolls: false,
       departureTime: "any",
       mode: "fastest",
